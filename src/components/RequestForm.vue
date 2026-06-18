@@ -1,7 +1,7 @@
 <script setup>
-import { reactive } from 'vue'
+import { reactive, computed } from 'vue'
 import { PlusCircle } from 'lucide-vue-next'
-import { serviceTypes } from '../constants/serviceCatalog'
+import { serviceTypes, URGENT_RESPONSE_MINUTES } from '../constants/serviceCatalog'
 
 const emit = defineEmits(['submit'])
 
@@ -12,7 +12,9 @@ const form = reactive({
   area: '',
   expectedTime: '',
   budget: '',
-  contact: ''
+  contact: '',
+  urgent: false,
+  urgentResponseMinutes: URGENT_RESPONSE_MINUTES
 })
 
 function resetForm() {
@@ -23,12 +25,23 @@ function resetForm() {
     area: '',
     expectedTime: '',
     budget: '',
-    contact: ''
+    contact: '',
+    urgent: false,
+    urgentResponseMinutes: URGENT_RESPONSE_MINUTES
   })
 }
 
 function submit() {
-  emit('submit', { ...form })
+  const payload = { ...form }
+  if (payload.urgent) {
+    const deadline = new Date(Date.now() + payload.urgentResponseMinutes * 60000)
+    payload.urgentDeadline = deadline.toISOString()
+  } else {
+    payload.urgentDeadline = null
+  }
+  payload.urgentDowngraded = false
+  delete payload.urgentResponseMinutes
+  emit('submit', payload)
   resetForm()
 }
 </script>
@@ -60,6 +73,20 @@ function submit() {
       <textarea v-model.trim="form.description" required rows="4" placeholder="说明问题、上门要求和注意事项"></textarea>
     </label>
 
+    <div class="urgent-toggle-row">
+      <label class="urgent-checkbox">
+        <input v-model="form.urgent" type="checkbox" />
+        <span class="urgent-label-text">🚨 加急需求</span>
+      </label>
+      <label v-if="form.urgent" class="urgent-deadline-label">
+        响应时限（分钟）
+        <input v-model.number="form.urgentResponseMinutes" type="number" min="5" max="120" step="5" required />
+      </label>
+    </div>
+    <p v-if="form.urgent" class="urgent-hint">
+      加急需求将在列表中优先展示；超过 {{ form.urgentResponseMinutes }} 分钟未成交将自动降级为普通需求。
+    </p>
+
     <div class="form-row">
       <label>
         所在小区/区域
@@ -82,9 +109,9 @@ function submit() {
       </label>
     </div>
 
-    <button class="primary-button" type="submit">
+    <button class="primary-button" :class="{ 'urgent-submit': form.urgent }" type="submit">
       <PlusCircle :size="18" />
-      发布需求
+      {{ form.urgent ? '发布加急需求' : '发布需求' }}
     </button>
   </form>
 </template>

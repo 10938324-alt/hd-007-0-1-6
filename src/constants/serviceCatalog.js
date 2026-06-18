@@ -19,3 +19,5 @@ export const requestStatuses = {
 }
 
 export const statusOrder = ['recruiting', 'bidding', 'matched', 'completed']
+
+export const URGENT_RESPONSE_MINUTES = 30

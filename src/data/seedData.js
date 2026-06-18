@@ -11,20 +11,26 @@ export const seedData = {
       status: 'bidding',
       ownerName: '李女士',
       selectedBidId: null,
+      urgent: false,
+      urgentDeadline: null,
+      urgentDowngraded: false,
       createdAt: '2026-06-18T08:30:00.000Z'
     },
     {
       id: 'req_seed_2',
-      type: '家教',
-      description: '五年级数学暑期查漏补缺，每周 2 次，最好有小学教学经验。',
+      type: '开锁',
+      description: '深夜回家打不开门，急需开锁师傅上门！',
       area: '云锦社区',
-      expectedTime: '周末上午',
+      expectedTime: '立即',
       budget: '面议',
       contact: '陈先生 136****9106',
       status: 'recruiting',
       ownerName: '陈先生',
       selectedBidId: null,
-      createdAt: '2026-06-17T11:20:00.000Z'
+      urgent: true,
+      urgentDeadline: '2026-06-18T09:30:00.000Z',
+      urgentDowngraded: false,
+      createdAt: '2026-06-18T08:00:00.000Z'
     }
   ],
   providers: [

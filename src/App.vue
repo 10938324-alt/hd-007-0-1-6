@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   ClipboardList,
   HandCoins,
@@ -34,6 +34,22 @@ const stats = computed(() => {
     { label: '入驻服务者', value: store.state.providers.length, icon: ShieldCheck },
     { label: '已完成订单', value: completed, icon: Star }
   ]
+})
+
+let urgentTimer = null
+
+onMounted(() => {
+  store.checkUrgentDowngrade()
+  urgentTimer = setInterval(() => {
+    store.checkUrgentDowngrade()
+  }, 15000)
+})
+
+onUnmounted(() => {
+  if (urgentTimer) {
+    clearInterval(urgentTimer)
+    urgentTimer = null
+  }
 })
 </script>
 

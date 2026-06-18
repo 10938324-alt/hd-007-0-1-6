@@ -10,6 +10,10 @@ const props = defineProps({
   providers: {
     type: Array,
     required: true
+  },
+  urgent: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -36,6 +40,7 @@ function submit() {
 
 <template>
   <form class="bid-form" @submit.prevent="submit">
+    <div v-if="urgent" class="urgent-tag-in-bid">🚨 加急需求 — 请尽快报价</div>
     <select v-model="form.providerId" :disabled="!providerOptions.length" required>
       <option value="" disabled>选择服务者报价</option>
       <option v-for="provider in providerOptions" :key="provider.id" :value="provider.id">
@@ -44,7 +49,7 @@ function submit() {
     </select>
     <input v-model.trim="form.amount" required placeholder="报价金额，如 120元" />
     <input v-model.trim="form.promise" required placeholder="服务承诺，如 2 小时内上门" />
-    <button class="primary-button compact" :disabled="!providerOptions.length" type="submit">
+    <button class="primary-button compact" :class="{ 'urgent-submit': urgent }" :disabled="!providerOptions.length" type="submit">
       <Send :size="16" />
       报价
     </button>

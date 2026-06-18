@@ -28,7 +28,12 @@ function now() {
 export function useBoardStore() {
   const requestsWithBids = computed(() =>
     [...state.requests]
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .sort((a, b) => {
+        const aUrgent = a.urgent && !a.urgentDowngraded ? 1 : 0
+        const bUrgent = b.urgent && !b.urgentDowngraded ? 1 : 0
+        if (aUrgent !== bUrgent) return bUrgent - aUrgent
+        return new Date(b.createdAt) - new Date(a.createdAt)
+      })
       .map((request) => ({
         ...request,
         bids: state.bids
@@ -73,6 +78,9 @@ export function useBoardStore() {
     state.requests.unshift({
       id: createId('req'),
       ...payload,
+      urgent: payload.urgent || false,
+      urgentDeadline: payload.urgentDeadline || null,
+      urgentDowngraded: payload.urgentDowngraded || false,
       status: 'recruiting',
       selectedBidId: null,
       createdAt: now()
@@ -137,6 +145,25 @@ export function useBoardStore() {
     Object.assign(state, structuredClone(defaultState))
   }
 
+  function checkUrgentDowngrade() {
+    const nowMs = Date.now()
+    let changed = false
+    state.requests.forEach((request) => {
+      if (
+        request.urgent &&
+        !request.urgentDowngraded &&
+        request.urgentDeadline &&
+        !['matched', 'completed'].includes(request.status) &&
+        new Date(request.urgentDeadline).getTime() <= nowMs
+      ) {
+        request.urgent = false
+        request.urgentDowngraded = true
+        changed = true
+      }
+    })
+    return changed
+  }
+
   return {
     state,
     requestsWithBids,
@@ -148,6 +175,7 @@ export function useBoardStore() {
     acceptBid,
     completeRequest,
     addReview,
-    resetDemoData
+    resetDemoData,
+    checkUrgentDowngrade
   }
 }

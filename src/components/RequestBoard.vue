@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { CheckCircle2, CircleDollarSign, Search, Star, Trophy } from 'lucide-vue-next'
+import { CheckCircle2, CircleDollarSign, Search, Star, Trophy, AlertTriangle } from 'lucide-vue-next'
 import { requestStatuses } from '../constants/serviceCatalog'
 import BidForm from './BidForm.vue'
 import ReviewForm from './ReviewForm.vue'
@@ -47,6 +47,17 @@ function hasReview(request, authorType, targetType) {
     (review) => review.requestId === request.id && review.authorType === authorType && review.targetType === targetType
   )
 }
+
+function formatDeadline(deadline) {
+  if (!deadline) return ''
+  const d = new Date(deadline)
+  return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
+}
+
+function remainingMinutes(deadline) {
+  if (!deadline) return 0
+  return Math.max(0, Math.round((new Date(deadline).getTime() - Date.now()) / 60000))
+}
 </script>
 
 <template>
@@ -62,14 +73,29 @@ function hasReview(request, authorType, targetType) {
       </select>
     </div>
 
-    <article v-for="request in filteredRequests" :key="request.id" class="request-card">
+    <article
+      v-for="request in filteredRequests"
+      :key="request.id"
+      :class="['request-card', { 'urgent-card': request.urgent && !request.urgentDowngraded, 'downgraded-card': request.urgentDowngraded }]"
+    >
       <header>
         <div>
           <span class="type-badge">{{ request.type }}</span>
+          <span v-if="request.urgent && !request.urgentDowngraded" class="urgent-badge">
+            🚨 加急
+            <span v-if="request.urgentDeadline" class="urgent-countdown">
+              剩余 {{ remainingMinutes(request.urgentDeadline) }} 分钟
+            </span>
+          </span>
           <h3>{{ request.area }}</h3>
         </div>
         <span :class="['status-pill', request.status]">{{ requestStatuses[request.status] }}</span>
       </header>
+
+      <div v-if="request.urgentDowngraded" class="downgraded-notice">
+        <AlertTriangle :size="16" />
+        该需求已超过响应时限，自动降级为普通需求
+      </div>
 
       <p class="description">{{ request.description }}</p>
 
@@ -96,6 +122,7 @@ function hasReview(request, authorType, targetType) {
         v-if="!['matched', 'completed'].includes(request.status)"
         :providers="providers"
         :request-id="request.id"
+        :urgent="request.urgent && !request.urgentDowngraded"
         @submit="emit('bid', $event)"
       />
 
