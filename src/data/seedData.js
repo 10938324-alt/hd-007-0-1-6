@@ -14,6 +14,7 @@ export const seedData = {
       urgent: false,
       urgentDeadline: null,
       urgentDowngraded: false,
+      urgentDowngradedAt: null,
       createdAt: '2026-06-18T08:30:00.000Z'
     },
     {
@@ -30,6 +31,7 @@ export const seedData = {
       urgent: true,
       urgentDeadline: '2026-06-18T09:30:00.000Z',
       urgentDowngraded: false,
+      urgentDowngradedAt: null,
       createdAt: '2026-06-18T08:00:00.000Z'
     }
   ],

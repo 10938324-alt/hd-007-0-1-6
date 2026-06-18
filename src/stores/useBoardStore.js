@@ -81,6 +81,7 @@ export function useBoardStore() {
       urgent: payload.urgent || false,
       urgentDeadline: payload.urgentDeadline || null,
       urgentDowngraded: payload.urgentDowngraded || false,
+      urgentDowngradedAt: null,
       status: 'recruiting',
       selectedBidId: null,
       createdAt: now()
@@ -147,7 +148,7 @@ export function useBoardStore() {
 
   function checkUrgentDowngrade() {
     const nowMs = Date.now()
-    let changed = false
+    const downgraded = []
     state.requests.forEach((request) => {
       if (
         request.urgent &&
@@ -158,10 +159,15 @@ export function useBoardStore() {
       ) {
         request.urgent = false
         request.urgentDowngraded = true
-        changed = true
+        request.urgentDowngradedAt = new Date(nowMs).toISOString()
+        downgraded.push({
+          id: request.id,
+          type: request.type,
+          area: request.area
+        })
       }
     })
-    return changed
+    return downgraded
   }
 
   return {

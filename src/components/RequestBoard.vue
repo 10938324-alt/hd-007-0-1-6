@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { CheckCircle2, CircleDollarSign, Search, Star, Trophy, AlertTriangle } from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { CheckCircle2, CircleDollarSign, Search, Star, Trophy, AlertTriangle, Clock } from 'lucide-vue-next'
 import { requestStatuses } from '../constants/serviceCatalog'
 import BidForm from './BidForm.vue'
 import ReviewForm from './ReviewForm.vue'
@@ -24,6 +24,21 @@ const emit = defineEmits(['bid', 'accept-bid', 'complete', 'review'])
 
 const searchText = ref('')
 const statusFilter = ref('all')
+const tick = ref(0)
+let tickTimer = null
+
+onMounted(() => {
+  tickTimer = setInterval(() => {
+    tick.value++
+  }, 30000)
+})
+
+onUnmounted(() => {
+  if (tickTimer) {
+    clearInterval(tickTimer)
+    tickTimer = null
+  }
+})
 
 const filteredRequests = computed(() => {
   const keyword = searchText.value.trim()
@@ -48,15 +63,26 @@ function hasReview(request, authorType, targetType) {
   )
 }
 
-function formatDeadline(deadline) {
-  if (!deadline) return ''
-  const d = new Date(deadline)
+function remainingMinutes(deadline) {
+  void tick.value
+  if (!deadline) return 0
+  return Math.max(0, Math.round((new Date(deadline).getTime() - Date.now()) / 60000))
+}
+
+function formatTime(iso) {
+  if (!iso) return ''
+  const d = new Date(iso)
   return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
 }
 
-function remainingMinutes(deadline) {
-  if (!deadline) return 0
-  return Math.max(0, Math.round((new Date(deadline).getTime() - Date.now()) / 60000))
+function formatRelativeDowngrade(downgradedAt) {
+  if (!downgradedAt) return ''
+  const diff = Math.max(0, Math.round((Date.now() - new Date(downgradedAt).getTime()) / 60000))
+  if (diff < 1) return '刚刚'
+  if (diff < 60) return `${diff} 分钟前`
+  const h = Math.floor(diff / 60)
+  if (h < 24) return `${h} 小时前`
+  return `${Math.floor(h / 24)} 天前`
 }
 </script>
 
@@ -79,22 +105,27 @@ function remainingMinutes(deadline) {
       :class="['request-card', { 'urgent-card': request.urgent && !request.urgentDowngraded, 'downgraded-card': request.urgentDowngraded }]"
     >
       <header>
-        <div>
+        <div class="card-badges">
           <span class="type-badge">{{ request.type }}</span>
-          <span v-if="request.urgent && !request.urgentDowngraded" class="urgent-badge">
+          <span v-if="request.urgent && !request.urgentDowngraded" :class="['urgent-badge', { 'urgent-warning': remainingMinutes(request.urgentDeadline) <= 10 }]">
             🚨 加急
             <span v-if="request.urgentDeadline" class="urgent-countdown">
+              <Clock :size="12" />
               剩余 {{ remainingMinutes(request.urgentDeadline) }} 分钟
             </span>
           </span>
-          <h3>{{ request.area }}</h3>
         </div>
         <span :class="['status-pill', request.status]">{{ requestStatuses[request.status] }}</span>
       </header>
 
-      <div v-if="request.urgentDowngraded" class="downgraded-notice">
+      <div v-if="request.urgentDowngraded" class="downgraded-notice" :class="{ 'downgraded-recent': request.urgentDowngradedAt && Date.now() - new Date(request.urgentDowngradedAt).getTime() < 600000 }">
         <AlertTriangle :size="16" />
-        该需求已超过响应时限，自动降级为普通需求
+        <div class="downgraded-content">
+          <strong>加急需求已自动降级为普通需求</strong>
+          <span class="downgraded-meta">
+            响应截止时间 {{ formatTime(request.urgentDeadline) }} · 降级于 {{ formatRelativeDowngrade(request.urgentDowngradedAt) }}（{{ formatTime(request.urgentDowngradedAt) }}）
+          </span>
+        </div>
       </div>
 
       <p class="description">{{ request.description }}</p>

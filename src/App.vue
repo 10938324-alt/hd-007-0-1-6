@@ -1,12 +1,14 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
+  AlertTriangle,
   ClipboardList,
   HandCoins,
   RotateCcw,
   ShieldCheck,
   Star,
-  UsersRound
+  UsersRound,
+  X
 } from 'lucide-vue-next'
 import RequestForm from './components/RequestForm.vue'
 import ProviderForm from './components/ProviderForm.vue'
@@ -36,12 +38,38 @@ const stats = computed(() => {
   ]
 })
 
+const toasts = ref([])
+let toastId = 0
+
+function showDowngradeToasts(downgraded) {
+  downgraded.forEach((item) => {
+    const id = ++toastId
+    const toast = {
+      id,
+      title: '加急需求已降级',
+      message: `${item.type} · ${item.area} — 超过响应时限，自动转为普通需求`,
+      createdAt: Date.now()
+    }
+    toasts.value.push(toast)
+    setTimeout(() => {
+      toasts.value = toasts.value.filter((t) => t.id !== id)
+    }, 8000)
+  })
+}
+
+function dismissToast(id) {
+  toasts.value = toasts.value.filter((t) => t.id !== id)
+}
+
 let urgentTimer = null
 
 onMounted(() => {
-  store.checkUrgentDowngrade()
+  const downgraded = store.checkUrgentDowngrade()
+  if (downgraded.length) showDowngradeToasts(downgraded)
+
   urgentTimer = setInterval(() => {
-    store.checkUrgentDowngrade()
+    const list = store.checkUrgentDowngrade()
+    if (list.length) showDowngradeToasts(list)
   }, 15000)
 })
 
@@ -55,6 +83,21 @@ onUnmounted(() => {
 
 <template>
   <main class="app-shell">
+    <TransitionGroup name="toast" tag="div" class="toast-stack">
+      <div v-for="toast in toasts" :key="toast.id" class="toast downgrade-toast" role="alert">
+        <div class="toast-icon">
+          <AlertTriangle :size="22" />
+        </div>
+        <div class="toast-body">
+          <strong>{{ toast.title }}</strong>
+          <p>{{ toast.message }}</p>
+        </div>
+        <button class="toast-close" type="button" @click="dismissToast(toast.id)" aria-label="关闭提示">
+          <X :size="16" />
+        </button>
+      </div>
+    </TransitionGroup>
+
     <section class="hero-band">
       <div class="hero-copy">
         <p class="eyebrow">社区互助 · 公开竞价 · 本地成交</p>
